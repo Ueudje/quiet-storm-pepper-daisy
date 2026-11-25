@@ -18,11 +18,11 @@ Coins are not required to finish. They only raise the remembered score.
 
 ## Controls
 
-- Move with ZQSD, the arrow keys, or WASD.
+- Move left and right with A or Q, D, or the left and right arrows.
 - Jump with Space, Z, W, or Up. A second press in the air is the double jump.
 - Down (or S) held with jump drops through a thin ledge.
 - On a touch screen, the buttons sit along the bottom.
-- P or Escape pauses. R restarts the garden from the beginning, not from the checkpoint.
+- Escape pauses. R restarts the garden from the beginning, not from the checkpoint.
 
 ## Layout
 
@@ -33,13 +33,14 @@ src/game/render.ts         canvas drawing
 src/game/audio.ts          jump, coin, hurt, and finish tones
 src/components/EclatGame.tsx
                            menu, heads-up display, pause, touch controls
-public/game/               fox, coin, slab, bramble, and sky art
+public/game/               source art: fox, coin, slab, bramble, and sky
+game/                      the same art, which the public page loads
 index.html                 the page the public site opens
 ```
 
 The simulation is a small box solver. It does not use a physics engine.
 
-The public site serves this repository root. `index.html` at the root is the built page, so the link opens the game instead of this readme. Source for that page is `src/document.html`.
+The public site serves this repository root. `index.html` at the root is the built page, so the link opens the game instead of this readme. Source for that page is `src/document.html`. `npm run dev` and `npm run build` copy that source over the root `index.html` before Vite starts.
 
 ## Run
 
@@ -48,4 +49,4 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes a fresh page into `dist/`.
+`npm run build` writes a fresh page into `dist/`. The public link still serves the `index.html` committed at the repository root.
