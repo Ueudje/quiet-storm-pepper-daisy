@@ -4,11 +4,7 @@ Play: [ueudje.github.io/quiet-storm-pepper-daisy](https://ueudje.github.io/quiet
 
 A side-scrolling platformer set in a hanging garden at night. You play a small fox with a lantern. Each garden ends at a pennant. The lake below, and the brambles, send you back to the last lantern you passed.
 
-<<<<<<< HEAD
-The piece count at the top of the screen is the score. Finishing a garden keeps the best haul for that garden on this device. There is no account.
-=======
-The piece count at the top of the screen is the score. Finishing a garden keeps the best haul for that garden on this device and, marks the garden as cleared. There is no account and no server save.
->>>>>>> b6ac610 (Match the readme controls and art paths to the game)
+The piece count at the top of the screen is the score. Finishing a garden keeps the best haul for that garden on this device, and marks the garden as cleared. There is no account and no server save.
 
 ## The gardens
 
