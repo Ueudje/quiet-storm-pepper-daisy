@@ -10,9 +10,9 @@ The piece count at the top of the screen is the score. Finishing a garden keeps 
 
 | Garden | What it asks |
 | --- | --- |
-| Clairière | Run, jump, and a second jump in the air. A few brambles sit on the stone. |
-| Passerelles | Stone slabs that slide sideways or rise and fall. Wait, then jump when a slab comes close. |
-| Ronces | Thin ledges, a moving slab, two checkpoints, and rows of brambles. Down + jump drops through a thin ledge. |
+| Clairière | Run, jump, and a second jump in the air. Two brambles, and one lantern. |
+| Passerelles | Four stone slabs: two slide sideways, two rise and fall. Brambles sit in the gaps. |
+| Ronces | Thin ledges, two moving slabs, two lanterns, and rows of brambles. Down + jump drops through a thin ledge. |
 
 Coins are not required to finish. They only raise the remembered score.
 
@@ -30,7 +30,7 @@ Coins are not required to finish. They only raise the remembered score.
 src/game/sim.ts            fox, gravity, slabs, coins, hazards
 src/game/levels.ts         the three gardens, as plain data
 src/game/render.ts         canvas drawing
-src/game/audio.ts          jump, coin, hurt, and finish tones
+src/game/audio.ts          jump, double-jump, coin, checkpoint, and finish tones; a noise for a fall or a bramble
 src/components/EclatGame.tsx
                            menu, heads-up display, pause, touch controls
 public/game/               source art: fox, coin, slab, bramble, and sky
