@@ -11,7 +11,7 @@ The piece count at the top of the screen is the score. Finishing a garden keeps 
 | Garden | What it asks |
 | --- | --- |
 | Clairière | Run, jump, and a second jump in the air. Two brambles, and one lantern. |
-| Passerelles | Four stone slabs: two slide sideways, two rise and fall. Brambles sit in the gaps. |
+| Passerelles | Four stone slabs: two slide sideways, two rise and fall. Four brambles sit in the gaps, and one lantern marks the way. |
 | Ronces | Thin ledges, two moving slabs, two lanterns, and rows of brambles. Down + jump drops through a thin ledge. |
 
 Coins are not required to finish. They only raise the remembered score.
