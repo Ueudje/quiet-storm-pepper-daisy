@@ -40,7 +40,7 @@ index.html                 the page the public site opens
 
 The simulation is a small box solver. It does not use a physics engine.
 
-The public site serves this repository root. `index.html` at the root is the built page so the link opens the game instead of this readme. Source for that page is `src/document.html`. `npm run dev` and `npm run build` copy that source over the root `index.html` before Vite starts.
+The public site serves this repository root. `index.html` at the root is the built page, so the link opens the game instead of this readme. Source for that page is `src/document.html`. `npm run dev` and `npm run build` copy that source over the root `index.html` before Vite starts.
 
 ## Run
 
