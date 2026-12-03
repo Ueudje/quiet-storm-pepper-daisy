@@ -12,7 +12,7 @@ The piece count at the top of the screen is the score. Finishing a garden keeps 
 | --- | --- |
 | Clairière | Run, jump, and a second jump in the air. Two brambles, and one lantern. |
 | Passerelles | Four stone slabs: two slide sideways, two rise and fall. Four brambles sit in the gaps, and one lantern marks the way. |
-| Ronces | Thin ledges, two moving slabs, two lanterns, and rows of brambles. Down + jump drops through a thin ledge. |
+| Ronces | Two thin ledges, two moving slabs, two lanterns, and six brambles. Down + jump drops through a thin ledge. |
 
 Coins are not required to finish They only raise the remembered score.
 
@@ -21,8 +21,9 @@ Coins are not required to finish They only raise the remembered score.
 - Move left and right with A or Q, D, or the left and right arrows.
 - Jump with Space, Z, W, or Up. A second press in the air is the double jump.
 - Down (or S) held with jump drops through a thin ledge.
-- On a touch screen, the buttons sit along the bottom.
-- Escape pauses. R restarts the garden from the beginning, not from the checkpoint.
+- On a touch screen, the buttons sit along the bottom: left, right, down, and jump.
+- Escape pauses. While the garden is playing, R restarts it from the beginning, not from the lantern.
+- The speaker button mutes the sound. There is no mute key.
 
 ## Layout
 
