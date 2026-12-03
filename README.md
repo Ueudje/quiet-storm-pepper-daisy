@@ -14,7 +14,7 @@ The piece count at the top of the screen is the score. Finishing a garden keeps 
 | Passerelles | Four stone slabs: two slide sideways, two rise and fall. Four brambles sit in the gaps, and one lantern marks the way. |
 | Ronces | Two thin ledges, two moving slabs, two lanterns, and six brambles. Down + jump drops through a thin ledge. |
 
-Coins are not required to finish They only raise the remembered score.
+Coins are not required to finish. They only raise the remembered score.
 
 ## Controls
 
