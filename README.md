@@ -21,7 +21,7 @@ Coins are not required to finish. They only raise the remembered score.
 - Move left and right with A or Q, D, or the left and right arrows.
 - Jump with Space, Z, W, or Up. A second press in the air is the double jump.
 - Down (or S) held with jump drops through a thin ledge.
-- On a touch screen, the buttons sit along the bottom: left, right, down, and jump.
+- On a touch screen the buttons sit along the bottom: left, right, down, and jump.
 - Escape pauses. While the garden is playing, R restarts it from the beginning, not from the lantern.
 - The speaker button mutes the sound. There is no mute key.
 
