@@ -1,4 +1,4 @@
-import { LEVELS, type LevelDef, type MoverDef } from "@/game/levels";
+import { LEVELS, type LevelDef, type MothDef, type MoverDef } from "@/game/levels";
 
 export const VIEW_W = 960;
 export const VIEW_H = 540;
@@ -19,6 +19,14 @@ const APEX = 95;
 const TERM = 880;
 const COYOTE = 0.12;
 const BUFFER = 0.13;
+
+export type Popup = { x: number; y: number; text: string; life: number; max: number };
+export type Trail = { x: number; y: number; facing: 1 | -1; life: number };
+export type Glint = { x: number; y: number; tx: number; ty: number; life: number; max: number };
+export type Moth = MothDef & { vx: number; alive: boolean; w: number; h: number };
+
+const MOTH_W = 34;
+const MOTH_H = 26;
 
 export type Mode = "menu" | "play" | "pause" | "win";
 
@@ -98,6 +106,16 @@ export class Sim {
   player: Player = this.makePlayer(LEVELS[0]!);
   movers: Mover[] = [];
   coins = new Set<string>();
+  score = 0;
+  combo = 0;
+  comboT = 0;
+  rush = 0;
+  dashT = 0;
+  dashCd = 0;
+  moths: Moth[] = [];
+  popups: Popup[] = [];
+  trail: Trail[] = [];
+  glints: Glint[] = [];
   activeCp: string | null = null;
   lit = new Set<string>();
   spawn = { x: 72, y: 434 };
@@ -118,6 +136,15 @@ export class Sim {
   rev = 0;
   hintT = 6;
   showHint = true;
+  private springLock: string | null = null;
+  private ringAt = new Map<string, number>();
+  private holdDir = 0;
+  private lastTapDir = 0;
+  private lastTapAt = -1;
+  private trailAt = 0;
+  private prevLamp = { x: 0, y: 0 };
+  private saidSpring = false;
+  private saidMoth = false;
 
   constructor() {
     this.resetWorld(0, false);
@@ -157,6 +184,24 @@ export class Sim {
     this.spawn = { ...level.spawn };
     this.movers = level.movers.map((m) => ({ ...m, prevX: m.x, prevY: m.y }));
     this.coins = new Set();
+    this.score = 0;
+    this.combo = 0;
+    this.comboT = 0;
+    this.rush = 0;
+    this.dashT = 0;
+    this.dashCd = 0;
+    this.moths = (level.moths ?? []).map((m) => ({ ...m, vx: 78, alive: true, w: MOTH_W, h: MOTH_H }));
+    this.popups = [];
+    this.trail = [];
+    this.glints = [];
+    this.springLock = null;
+    this.ringAt.clear();
+    this.holdDir = 0;
+    this.lastTapDir = 0;
+    this.lastTapAt = -1;
+    this.saidSpring = false;
+    this.saidMoth = false;
+    this.prevLamp = this.lampPoint(this.player);
     this.activeCp = null;
     this.lit = new Set();
     this.time = 0;
@@ -177,6 +222,7 @@ export class Sim {
 
   start(index: number) {
     this.resetWorld(index, true);
+    this.toastMsg(this.level.open);
     this.events.push("start");
   }
 
@@ -300,6 +346,9 @@ export class Sim {
     }
 
     if (p.invuln > 0) p.invuln -= dt;
+    this.dashCd = Math.max(0, this.dashCd - dt);
+    this.comboT = Math.max(0, this.comboT - dt);
+    if (this.comboT <= 0) this.combo = 0;
     if (p.grounded) p.coyote = COYOTE;
     else p.coyote = Math.max(0, p.coyote - dt);
     p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
@@ -322,10 +371,30 @@ export class Sim {
     }
 
     const dir = (act.right ? 1 : 0) - (act.left ? 1 : 0);
+    const dashEdge =
+      (this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || this.keys.has("KeyK") || this.keys.has("touchDash")) &&
+      !this.keys.has("dashHeld");
+    if (this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || this.keys.has("KeyK") || this.keys.has("touchDash")) {
+      this.keys.add("dashHeld");
+    } else {
+      this.keys.delete("dashHeld");
+    }
+    if (dir !== 0 && dir !== this.holdDir) {
+      if (dir === this.lastTapDir && this.time - this.lastTapAt < 0.24) this.tryDash(p);
+      this.lastTapDir = dir;
+      this.lastTapAt = this.time;
+    }
+    this.holdDir = dir;
+    if (dashEdge) this.tryDash(p);
+
+    const cap = this.dashT > 0 ? 560 : RUN + this.rush * 110;
     const accel = p.grounded ? ACC_G : ACC_A;
-    if (dir !== 0) {
+    if (this.dashT > 0) {
+      this.dashT -= dt;
+      p.vx = p.facing * 540;
+    } else if (dir !== 0) {
       p.vx += dir * accel * dt;
-      p.vx = clamp(p.vx, -RUN, RUN);
+      p.vx = clamp(p.vx, -cap, cap);
       p.facing = dir < 0 ? -1 : 1;
     } else {
       const drag = (p.grounded ? FRIC : AIR_DRAG) * dt;
@@ -369,14 +438,95 @@ export class Sim {
       this.burst(p.x + p.w / 2, p.y + p.h, "#cbb892", 5, 70);
     }
 
+    const fast = p.grounded && Math.abs(p.vx) > 200;
+    this.rush = fast ? Math.min(1, this.rush + dt * 0.9) : Math.max(0, this.rush - dt * 0.75);
+    if ((this.rush > 0.4 || this.dashT > 0) && this.time - this.trailAt > 0.045) {
+      this.trailAt = this.time;
+      this.trail.push({ x: p.x, y: p.y, facing: p.facing, life: 0.18 });
+      if (this.rush > 0.55 && Math.random() < 0.7) {
+        this.burst(p.x + p.w / 2, p.y + p.h - 4, "#f6f0e4", 1, 40);
+      }
+    }
+
     if (Math.abs(p.vx) > 30 && p.grounded) p.anim += dt * (10 + Math.abs(p.vx) / 80);
     else p.anim += dt * (p.grounded ? 2.4 : 0);
 
     p.x = clamp(p.x, 0, this.level.width - p.w);
 
-    if (p.alive) this.sensors(p);
+    if (p.alive) {
+      this.takeCoins(p);
+      this.bouncePads(p);
+      this.stepMoths(p);
+      if (p.alive) this.sensors(p);
+    } else {
+      this.prevLamp = this.lampPoint(p);
+    }
+    const lamp = this.lampPoint(p);
+    for (const g of this.glints) {
+      g.tx = lamp.x;
+      g.ty = lamp.y;
+    }
     this.updateCam(dt);
     this.stepParticles(dt);
+  }
+
+  private tryDash(p: Player) {
+    if (this.dashCd > 0 || this.dashT > 0) return;
+    this.dashT = 0.18;
+    this.dashCd = 0.48;
+    p.vx = p.facing * 540;
+    p.squash = 0.84;
+    this.rush = Math.max(this.rush, 0.65);
+    this.events.push("dash");
+    this.pop(p.x + p.w / 2, p.y - 12, "Rush");
+    this.burst(p.x + p.w / 2, p.y + p.h / 2, "#f6f0e4", 6, 140);
+  }
+
+  private lampPoint(p: Player) {
+    const feet = p.y + p.h + 6;
+    return { x: p.x + p.w / 2 + p.facing * 14, y: feet - 68 };
+  }
+
+  private nearSegment(ax: number, ay: number, bx: number, by: number, px: number, py: number, radius: number) {
+    const abx = bx - ax;
+    const aby = by - ay;
+    const ab2 = abx * abx + aby * aby || 1;
+    const t = clamp((px - ax) * abx + (py - ay) * aby, 0, ab2) / ab2;
+    const dx = px - (ax + abx * t);
+    const dy = py - (ay + aby * t);
+    return dx * dx + dy * dy <= radius * radius;
+  }
+
+  private takeCoins(p: Player) {
+    const lamp = this.lampPoint(p);
+    const prev = this.prevLamp;
+    const chestX = p.x + p.w / 2;
+    const chestY = p.y + p.h * 0.42;
+    for (const c of this.level.coins) {
+      if (this.coins.has(c.id)) continue;
+      const bob = Math.sin(this.time * 3 + c.x) * 3;
+      const cx = c.x;
+      const cy = c.y + bob;
+      const alongLamp = this.nearSegment(prev.x, prev.y, lamp.x, lamp.y, cx, cy, 34);
+      const dx = chestX - cx;
+      const dy = chestY - cy;
+      const alongChest = dx * dx + dy * dy <= 32 * 32;
+      if (!alongLamp && !alongChest) continue;
+      this.coins.add(c.id);
+      this.combo = this.comboT > 0 ? Math.min(12, this.combo + 1) : 1;
+      this.comboT = 1.25;
+      const gained = 10 * this.combo;
+      this.score += gained;
+      this.events.push(`coin:${this.combo}`);
+      this.pop(cx, cy - 16, `+${gained}`);
+      if (this.combo === 5) this.toastMsg("She's laughing. Don't slow down.");
+      else if (this.combo === 8) this.toastMsg("The moon is keeping up.");
+      this.glints.push({ x: cx, y: cy, tx: lamp.x, ty: lamp.y, life: 0.22, max: 0.22 });
+      this.burst(cx, cy, "#e8b84a", 7, 90);
+      if (this.combo >= 4) this.shake = Math.min(6, this.combo * 0.4);
+      this.bump();
+    }
+    this.prevLamp = lamp;
   }
 
   private takeoff(p: Player, air: boolean) {
@@ -506,15 +656,21 @@ export class Sim {
       this.die();
       return;
     }
-    for (const c of this.level.coins) {
-      if (this.coins.has(c.id)) continue;
-      const box = { x: c.x - 14, y: c.y - 14, w: 28, h: 28 };
-      if (hit(p, box)) {
-        this.coins.add(c.id);
-        this.events.push("coin");
-        this.burst(c.x, c.y, "#e8b84a", 8, 90);
-        this.bump();
-      }
+    for (const ring of this.level.rings ?? []) {
+      const lamp = this.lampPoint(p);
+      const box = { x: ring.x - 22, y: ring.y - 42, w: 44, h: 84 };
+      const body = { x: p.x, y: p.y, w: p.w, h: p.h };
+      if (!hit(body, box) && !this.nearSegment(lamp.x, lamp.y, lamp.x, lamp.y, ring.x, ring.y, 36)) continue;
+      const last = this.ringAt.get(ring.id) ?? -10;
+      if (this.time - last < 0.65) continue;
+      this.ringAt.set(ring.id, this.time);
+      const dir = p.facing >= 0 ? 1 : -1;
+      p.vx = dir * Math.max(Math.abs(p.vx), 520);
+      p.facing = dir;
+      this.rush = 1;
+      this.events.push("boost");
+      this.burst(ring.x, ring.y, "#f6f0e4", 10, 150);
+      this.shake = 3;
     }
     for (const cp of this.level.checkpoints) {
       const box = { x: cp.x - 18, y: cp.y - 70, w: 40, h: 70 };
@@ -523,7 +679,7 @@ export class Sim {
         this.lit.add(cp.id);
         this.spawn = { x: cp.x - 8, y: cp.y - PLAYER_H };
         this.events.push("check");
-        this.toastMsg("Point de contrôle allumé");
+        this.toastMsg(this.level.wake);
         this.burst(cp.x, cp.y - 50, "#f6f0e4", 10, 80);
       }
     }
@@ -532,7 +688,8 @@ export class Sim {
     if (hit(p, flagBox)) {
       this.mode = "win";
       this.events.push("win");
-      this.toastMsg("Fanion atteint");
+      const full = this.coins.size === this.level.coins.length && this.deaths === 0;
+      this.toastMsg(full ? this.level.perfect : this.level.clear);
       this.burst(flag.x, flag.y - 60, "#e8b84a", 16, 140);
       this.bump();
     }
@@ -546,9 +703,13 @@ export class Sim {
     p.vy = 0;
     this.deathT = 0.62;
     this.deaths++;
+    this.combo = 0;
+    this.comboT = 0;
+    this.rush = 0;
+    this.dashT = 0;
     this.shake = 9;
     this.events.push("die");
-    this.toastMsg(this.activeCp ? "Retour au point de contrôle" : "Retour au départ");
+    this.toastMsg(this.activeCp ? this.level.wake : this.level.fall);
     this.burst(p.x + p.w / 2, p.y + p.h / 2, "#d4566a", 14, 160);
   }
 
@@ -564,13 +725,14 @@ export class Sim {
     p.invuln = 0.75;
     p.airJumps = 1;
     p.coyote = COYOTE;
+    this.prevLamp = this.lampPoint(p);
     this.snapCam = true;
     this.bump();
   }
 
   private updateCam(dt: number) {
     const p = this.player;
-    const look = p.facing * 78;
+    const look = p.facing * (96 + this.rush * 90);
     const tx = clamp(p.x + p.w / 2 - VIEW_W / 2 + look, 0, Math.max(0, this.level.width - VIEW_W));
     const ty = clamp(p.y + p.h / 2 - VIEW_H * 0.58, 0, Math.max(0, this.level.height - VIEW_H));
     if (this.snapCam) {
@@ -592,5 +754,89 @@ export class Sim {
       q.y += q.vy * dt;
     }
     this.particles = this.particles.filter((q) => q.life > 0);
+    for (const pop of this.popups) {
+      pop.life -= dt;
+      pop.y -= 28 * dt;
+    }
+    this.popups = this.popups.filter((pop) => pop.life > 0);
+    for (const t of this.trail) t.life -= dt;
+    this.trail = this.trail.filter((t) => t.life > 0);
+    for (const g of this.glints) {
+      g.life -= dt;
+      const k = Math.min(1, dt * 16);
+      g.x += (g.tx - g.x) * k;
+      g.y += (g.ty - g.y) * k;
+    }
+    this.glints = this.glints.filter((g) => g.life > 0);
+  }
+
+  private pop(x: number, y: number, text: string) {
+    this.popups.push({ x, y, text, life: 0.7, max: 0.7 });
+    if (this.popups.length > 12) this.popups.shift();
+  }
+
+  private bouncePads(p: Player) {
+    let on: string | null = null;
+    for (const s of this.level.springs ?? []) {
+      const overlap =
+        p.x + p.w > s.x &&
+        p.x < s.x + 52 &&
+        p.y + p.h >= s.y - 8 &&
+        p.y + p.h <= s.y + 16 &&
+        p.vy >= 0;
+      if (!overlap) continue;
+      on = s.id;
+      if (this.springLock === s.id) continue;
+      p.vy = -940;
+      p.grounded = false;
+      p.groundId = null;
+      p.airJumps = 1;
+      p.cut = false;
+      p.squash = 0.7;
+      this.events.push("spring");
+      if (!this.saidSpring) {
+        this.saidSpring = true;
+        this.toastMsg("That laugh. That was hers.");
+      }
+      this.burst(s.x + 26, s.y, "#e8b84a", 12, 180);
+      this.shake = 5;
+    }
+    this.springLock = on;
+  }
+
+  private stepMoths(p: Player) {
+    for (const m of this.moths) {
+      if (!m.alive) continue;
+      m.x += m.vx * (1 / 60);
+      if (m.x < m.left) {
+        m.x = m.left;
+        m.vx = Math.abs(m.vx);
+      }
+      if (m.x + m.w > m.right) {
+        m.x = m.right - m.w;
+        m.vx = -Math.abs(m.vx);
+      }
+      const box = { x: m.x, y: m.y, w: m.w, h: m.h };
+      if (!hit(p, box)) continue;
+      const stomp = p.vy > 40 && p.y + p.h < m.y + m.h * 0.62;
+      if (stomp) {
+        m.alive = false;
+        p.vy = -480;
+        p.grounded = false;
+        p.groundId = null;
+        this.score += 50;
+        this.events.push("stomp");
+        this.pop(m.x, m.y - 10, this.saidMoth ? "+50" : "Go home");
+        if (!this.saidMoth) {
+          this.saidMoth = true;
+          this.toastMsg("They were hers too. Let them go.");
+        }
+        this.burst(m.x + m.w / 2, m.y, "#d4566a", 10, 140);
+        this.bump();
+      } else if (p.invuln <= 0) {
+        this.die();
+        return;
+      }
+    }
   }
 }

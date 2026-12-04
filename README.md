@@ -2,46 +2,48 @@
 
 Play: [ueudje.github.io/quiet-storm-pepper-daisy](https://ueudje.github.io/quiet-storm-pepper-daisy/)
 
-A side-scrolling platformer set in a hanging garden at night. You play a small fox with a lantern. Each garden ends at a pennant. The lake below, and the brambles, send you back to the last lantern you passed.
+You are Lumen, a fox with a lantern. Your sister Mira broke hers over the lake, and the pieces — gleams — are still scattered through three hanging gardens. Touch them with your own light and carry them to the pennant. The lake and the briars send you back to the last lantern she left burning.
 
-The piece count at the top of the screen is the score. Finishing a garden keeps the best haul for that garden on this device, and marks the garden as cleared. There is no account and no server save.
+The number beside the gleam count is your score. A chain of gleams, taken quickly, is worth more. Finishing a garden with every gleam and no fall is a full moon. Progress stays on this device. There is no account and no server save.
 
 ## The gardens
 
-| Garden | What it asks |
+| Garden | What it is |
 | --- | --- |
-| Clairière | Run, jump, and a second jump in the air. Two brambles, and one lantern. |
-| Passerelles | Four stone slabs: two slide sideways, two rise and fall. Four brambles sit in the gaps, and one lantern marks the way. |
-| Ronces | Two thin ledges, two moving slabs, two lanterns, and six brambles. Down + jump drops through a thin ledge. |
+| The Glade | The path where she taught you to run. A spring, a ring of wind, one lost moth. |
+| The Bridges | Stones that still move, looking for her feet. Wait, then jump. |
+| The Briars | Where the lantern shattered. Thin ledges, thorns, two of her lanterns. |
 
-Coins are not required to finish. They only raise the remembered score. Clairière has 10, Passerelles 9, Ronces 12.
+Later gardens stay dark until you reach the pennant of the one before.
+
+Gleams are not required to finish. Leaving them is a choice. She notices.
 
 ## Controls
 
-- Move left and right with A or Q, D, or the left and right arrows.
-- Jump with Space, Z, W, or Up. A second press in the air is the double jump.
-- Down (or S) held with jump drops through a thin ledge.
-- On a touch screen the buttons sit along the bottom: left, right, down, and jump.
+- Run with the arrow keys, WASD, or ZQSD.
+- Jump with Space, Z, W, or Up. Jump again in the air.
+- Down (or S) with jump drops through a thin ledge.
+- Shift, K, or a double-tap in the same direction is the rush. On a touch screen, use Rush.
+- A gleam is taken when the lantern meets it. It flies into the light. You do not have to jump on it.
+- Land on a moth to free it. Touching one from the side sends you back.
 - Escape pauses. While the garden is playing, R restarts it from the beginning, not from the lantern.
 - The speaker button mutes the sound. There is no mute key.
 
 ## Layout
 
 ```
-src/game/sim.ts            fox, gravity, slabs, coins, hazards
-src/game/levels.ts         the three gardens, as plain data
+src/game/sim.ts            Lumen, gravity, gleams, moths, rings
+src/game/levels.ts         the three gardens
 src/game/render.ts         canvas drawing
-src/game/audio.ts          jump, double-jump, coin, checkpoint, and finish tones; a noise for a fall or a bramble
+src/game/audio.ts          the night's sounds
 src/components/EclatGame.tsx
-                           menu, heads-up display, pause, touch controls
-public/game/               source art: fox, coin, slab, bramble, and sky
+                           story, menu, score, touch controls
+public/game/               source art: fox, gleam, stone, briar, and sky
 game/                      the same art, which the public page loads
 index.html                 the page the public site opens
 ```
 
-The simulation is a small box solver. It does not use a physics engine.
-
-The public site serves this repository root. `index.html` at the root is the built page, so the link opens the game instead of this readme. Source for that page is `src/document.html`. `npm run dev` and `npm run build` copy that source over the root `index.html` before Vite starts.
+The public site serves this repository root, so the link opens the game and not this file. The source of that page is `src/document.html`. `npm run dev` and `npm run build` copy that source over the root `index.html` before Vite starts.
 
 ## Run
 

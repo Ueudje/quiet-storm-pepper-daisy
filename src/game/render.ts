@@ -192,6 +192,92 @@ function drawPlayer(ctx: CanvasRenderingContext2D, sim: Sim, art: Art) {
   ctx.globalAlpha = 1;
 }
 
+function drawGhost(
+  ctx: CanvasRenderingContext2D,
+  sim: Sim,
+  art: Art,
+  x: number,
+  y: number,
+  facing: 1 | -1,
+  life: number,
+) {
+  const frame = art.hero.length ? art.hero[Math.floor(sim.player.anim) % art.hero.length]! : null;
+  ctx.save();
+  ctx.globalAlpha = Math.min(0.45, life * 2);
+  ctx.translate(x + sim.player.w / 2, y + sim.player.h + 6);
+  ctx.scale(facing, 1);
+  if (frame) ctx.drawImage(frame, -52, -104, 104, 104);
+  else {
+    ctx.fillStyle = GOLD;
+    ctx.beginPath();
+    ctx.ellipse(0, -28, 14, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSpring(ctx: CanvasRenderingContext2D, x: number, y: number, time: number) {
+  const squash = 1 + Math.sin(time * 8) * 0.08;
+  ctx.save();
+  ctx.translate(x + 26, y);
+  ctx.scale(1, squash);
+  ctx.fillStyle = "#3a2a12";
+  ctx.fillRect(-26, -8, 52, 10);
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(-22, -14, 44, 8);
+  ctx.strokeStyle = CREAM;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-8, -18);
+  ctx.lineTo(0, -28);
+  ctx.lineTo(8, -18);
+  ctx.moveTo(-8, -26);
+  ctx.lineTo(0, -36);
+  ctx.lineTo(8, -26);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawRing(ctx: CanvasRenderingContext2D, x: number, y: number, time: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.sin(time * 3) * 0.4);
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 16, 34, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(246,240,228,0.7)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 10, 26, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMoth(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  vx: number,
+  time: number,
+) {
+  const flap = Math.sin(time * 18) * 6;
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.scale(vx < 0 ? -1 : 1, 1);
+  ctx.fillStyle = ROSE;
+  ctx.beginPath();
+  ctx.ellipse(-8, -2, 12, 7 + flap * 0.15, -0.4, 0, Math.PI * 2);
+  ctx.ellipse(8, -2, 12, 7 + flap * 0.15, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(-3, -4, 6, 10);
+  ctx.restore();
+}
+
 export function render(ctx: CanvasRenderingContext2D, sim: Sim, art: Art, cssW: number, cssH: number, dpr: number) {
   ctx.reset();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -261,9 +347,9 @@ export function render(ctx: CanvasRenderingContext2D, sim: Sim, art: Art, cssW: 
 
   for (const c of sim.level.coins) {
     if (sim.coins.has(c.id)) continue;
-    const bob = Math.sin(sim.time * 3 + c.x) * 4;
+    const bob = Math.sin(sim.time * 3 + c.x) * 3;
     const frame = art.coins.length ? art.coins[Math.floor(sim.time * 8 + c.x) % art.coins.length]! : null;
-    if (frame) ctx.drawImage(frame, c.x - 22, c.y - 22 + bob, 44, 44);
+    if (frame) ctx.drawImage(frame, c.x - 18, c.y - 18 + bob, 36, 36);
     else {
       ctx.fillStyle = GOLD;
       ctx.beginPath();
@@ -272,14 +358,36 @@ export function render(ctx: CanvasRenderingContext2D, sim: Sim, art: Art, cssW: 
     }
   }
 
+  for (const g of sim.glints) {
+    const frame = art.coins.length ? art.coins[Math.floor(sim.time * 12) % art.coins.length]! : null;
+    const s = 18 + (g.life / g.max) * 16;
+    ctx.globalAlpha = Math.max(0.35, g.life / g.max);
+    if (frame) ctx.drawImage(frame, g.x - s / 2, g.y - s / 2, s, s);
+    else {
+      ctx.fillStyle = GOLD;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, s / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   for (const cp of sim.level.checkpoints) {
     drawLantern(ctx, cp.x, cp.y, sim.lit.has(cp.id), sim.time);
   }
 
   drawFlag(ctx, sim.level.flag.x, sim.level.flag.y, sim.time);
 
-  if (sim.mode !== "menu") drawPlayer(ctx, sim, art);
-  else {
+  for (const s of sim.level.springs ?? []) drawSpring(ctx, s.x, s.y, sim.time);
+  for (const r of sim.level.rings ?? []) drawRing(ctx, r.x, r.y, sim.time);
+  for (const m of sim.moths) {
+    if (m.alive) drawMoth(ctx, m.x, m.y, m.w, m.h, m.vx, sim.time);
+  }
+
+  if (sim.mode !== "menu") {
+    for (const t of sim.trail) drawGhost(ctx, sim, art, t.x, t.y, t.facing, t.life);
+    drawPlayer(ctx, sim, art);
+  } else {
     const ghost = sim.player;
     ghost.x = sim.level.spawn.x;
     ghost.y = sim.level.spawn.y;
@@ -292,7 +400,35 @@ export function render(ctx: CanvasRenderingContext2D, sim: Sim, art: Art, cssW: 
     ctx.fillRect(q.x, q.y, q.size, q.size);
   }
   ctx.globalAlpha = 1;
+
+  for (const pop of sim.popups) {
+    ctx.globalAlpha = Math.max(0, pop.life / pop.max);
+    ctx.fillStyle = GOLD;
+    ctx.font = "700 22px Fraunces, Palatino, serif";
+    ctx.textAlign = "center";
+    ctx.fillText(pop.text, pop.x, pop.y);
+  }
+  ctx.globalAlpha = 1;
   ctx.restore();
+
+  if (sim.mode === "play" && sim.rush > 0.08) {
+    ctx.save();
+    ctx.globalAlpha = sim.rush * 0.35;
+    ctx.strokeStyle = CREAM;
+    ctx.lineWidth = 2;
+    const slide = (sim.time * 420) % 80;
+    for (let i = 0; i < 7; i++) {
+      const y = 70 + i * 62;
+      const x = ((i * 47 - slide) % VIEW_W) - 40;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 36 + sim.rush * 50, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(0, VIEW_H - 6, VIEW_W * sim.rush, 6);
+  }
 
   const vig = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62);
   vig.addColorStop(0, "rgba(0,0,0,0)");
