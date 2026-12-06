@@ -20,7 +20,7 @@ Gleams are not required to finish. Leaving them is a choice. She notices.
 
 ## Controls
 
-- Run with the arrow keys, WASD, or ZQSD.
+- Run left and right with the arrow keys, A or Q, and D. Z and W do not run.
 - Jump with Space, Z, W, or Up. Jump again in the air.
 - Down (or S) with jump drops through a thin ledge.
 - Shift, K, or a double-tap in the same direction is the rush. On a touch screen, use Rush.
