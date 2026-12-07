@@ -16,7 +16,7 @@ The number beside the gleam count is your score. A chain of gleams, taken quickl
 
 Later gardens stay dark until you reach the pennant of the one before.
 
-Gleams are not required to finish. Leaving them is a choice. She notices.
+Gleams are not required to finish. Leaving them is a choice. She notices. The Glade holds 20, the Bridges 14, the Briars 16.
 
 ## Controls
 
