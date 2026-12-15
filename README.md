@@ -11,7 +11,7 @@ The number beside the gleam count is your score. A chain of gleams, taken quickl
 | Garden | What it is |
 | --- | --- |
 | The Glade | The path where she taught you to run. A spring, a ring of wind, one lost moth. |
-| The Bridges | Stones that still move, looking for her feet. Wait, then jump. |
+| The Bridges | Four stones still move, looking for her feet. One moth, one ring of wind. Wait, then jump. |
 | The Briars | Where the lantern shattered. Thin ledges, thorns, two of her lanterns. |
 
 Later gardens stay dark until you reach the pennant of the one before.
