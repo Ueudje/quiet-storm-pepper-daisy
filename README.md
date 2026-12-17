@@ -4,7 +4,7 @@ Play: [ueudje.github.io/quiet-storm-pepper-daisy](https://ueudje.github.io/quiet
 
 You are Lumen, a fox with a lantern. Your sister Mira broke hers over the lake, and the pieces — gleams — are still scattered through three hanging gardens. Touch them with your own light and carry them to the pennant. The lake and the briars send you back to the last lantern she left burning.
 
-The number beside the gleam count is your score. A chain of gleams, taken quickly, is worth more. Finishing a garden with every gleam and no fall is a full moon. Progress stays on this device. There is no account and no server save.
+The number beside the gleam count is your score. A gleam in a chain is 10 points times the chain. The chain lasts 1.25 seconds and stops at 12. Finishing a garden with every gleam and no fall is a full moon. Progress stays on this device. There is no account and no server save.
 
 ## The gardens
 
