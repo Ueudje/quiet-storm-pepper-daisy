@@ -11,7 +11,7 @@ The number beside the gleam count is your score. A gleam in a chain is 10 points
 | Garden | What it is |
 | --- | --- |
 | The Glade | The path where she taught you to run. A spring, a ring of wind, one lost moth, two thorns, and one lantern. |
-| The Bridges | Four stones still move, looking for her feet. One moth, one ring of wind. Wait, then jump. |
+| The Bridges | Four stones still move, looking for her feet. One spring, one moth, one ring of wind, and four thorns. Wait, then jump. |
 | The Briars | Where the lantern shattered. Two thin ledges, two moving stones, six thorns, and two of her lanterns. |
 
 Later gardens stay dark until you reach the pennant of the one before.
